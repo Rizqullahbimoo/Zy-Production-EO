@@ -8,4 +8,10 @@ foreach (['/tmp/storage/framework/views', '/tmp/storage/framework/cache', '/tmp/
     }
 }
 
+// Tanpa ini Symfony menganggap "/api" (folder entrypoint) sebagai base URL,
+// sehingga request /api/paket terbaca sebagai /paket dan route API tidak cocok.
+$_SERVER['SCRIPT_FILENAME'] = __DIR__.'/../public/index.php';
+$_SERVER['SCRIPT_NAME'] = '/index.php';
+$_SERVER['PHP_SELF'] = '/index.php';
+
 require __DIR__.'/../public/index.php';
