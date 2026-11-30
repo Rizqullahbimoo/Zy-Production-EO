@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
 
 // Authentication Routes
 Route::get('/login', function () {
@@ -30,6 +31,18 @@ Route::get('/{any}', function () {
 })->where('any', '^(?!api|admin|login|register|forgot-password|reset-password).*$')->name('customer.spa');
 
 // Root route (harus SETELAH catch-all agar tidak konflik)
+// Saat upload disimpan di S3 (deploy Vercel), tidak ada symlink public/storage,
+// jadi URL /storage/{path} yang dipakai frontend disajikan dari bucket di sini.
+if (config('filesystems.disks.public.driver') !== 'local') {
+    Route::get('/storage/{path}', function (string $path) {
+        abort_unless(Storage::disk('public')->exists($path), 404);
+
+        return Storage::disk('public')->response($path, null, [
+            'Cache-Control' => 'public, max-age=86400',
+        ]);
+    })->where('path', '.*')->name('storage.public');
+}
+
 Route::get('/', function () {
     return view('welcome');
 })->name('home');

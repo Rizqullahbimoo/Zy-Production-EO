@@ -1,5 +1,22 @@
 <?php
 
+$uploadsOnS3 = env('UPLOAD_DISK_DRIVER') === 's3';
+
+$s3Disk = fn (string $root) => [
+    'driver' => 's3',
+    'key' => env('AWS_ACCESS_KEY_ID'),
+    'secret' => env('AWS_SECRET_ACCESS_KEY'),
+    'region' => env('AWS_DEFAULT_REGION', 'auto'),
+    'bucket' => env('AWS_BUCKET'),
+    'endpoint' => env('AWS_ENDPOINT'),
+    'use_path_style_endpoint' => env('AWS_USE_PATH_STYLE_ENDPOINT', false),
+    'root' => $root,
+    // File di bucket tetap privat; file "public" disajikan lewat route /storage/{path}.
+    'url' => rtrim(env('APP_URL', 'http://localhost'), '/').'/storage',
+    'throw' => false,
+    'report' => false,
+];
+
 return [
 
     /*
@@ -30,7 +47,10 @@ return [
 
     'disks' => [
 
-        'local' => [
+        // Di Vercel filesystem bersifat read-only & sementara, jadi set
+        // UPLOAD_DISK_DRIVER=s3 agar disk "local" (privat) dan "public"
+        // disimpan di bucket S3-compatible (Cloudflare R2, Supabase, AWS S3).
+        'local' => $uploadsOnS3 ? $s3Disk('private') : [
             'driver' => 'local',
             'root' => storage_path('app/private'),
             'serve' => true,
@@ -38,7 +58,7 @@ return [
             'report' => false,
         ],
 
-        'public' => [
+        'public' => $uploadsOnS3 ? $s3Disk('public') : [
             'driver' => 'local',
             'root' => storage_path('app/public'),
             'url' => rtrim(env('APP_URL', 'http://localhost'), '/').'/storage',
